@@ -85,10 +85,10 @@ wails doctor
 ```bash
 git clone https://github.com/halildeniz/VanguardHTTP.git
 cd VanguardHTTP
-go mod tidy
 wails dev
-
 ```
+go <img width="1024" height="824" alt="vanguardhttp-Build-from-Source-1024x824" src="https://github.com/user-attachments/assets/897fc5b5-ade9-46c4-bac8-d78c7f59b864" />
+
 
 ### Build Production Binaries
 
