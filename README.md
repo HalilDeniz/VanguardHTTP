@@ -16,6 +16,16 @@
 <img width="1917" height="1036" alt="vanguardhttp-v1 0 0-1-" src="https://github.com/user-attachments/assets/52ed70b4-c55f-4c12-8489-f53e6fdb0625" />
 
 
+
+
+## 🎥 Live Demo
+
+Watch **VanguardHTTP** in action—from drag-and-drop target discovery and high-speed HTTP probing to inspecting TLS certificates, Shodan favicon hashes, and exporting clean reports:
+
+https://github.com/user-attachments/assets/5f8f5c87-c791-403d-b618-3f5dbd406e99
+
+
+
 ## 📖 Overview
 
 **VanguardHTTP** is a modern, cross-platform desktop reconnaissance and attack-surface discovery application built for security researchers, penetration testers, bug bounty hunters, and red teams.
