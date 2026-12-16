@@ -4,7 +4,7 @@
 
 **High-Performance Cross-Platform HTTP Probing & Deep Fingerprinting Desktop Suite**
 
-[![Version](https://img.shields.io/badge/Version-v1.0.0.0-10b981?style=for-the-badge)](https://github.com/halildeniz/VanguardHTTP/releases)
+[![Version](https://img.shields.io/badge/Version-v1.1.0.0-10b981?style=for-the-badge)](https://github.com/halildeniz/VanguardHTTP/releases)
 [![Go Version](https://img.shields.io/badge/Go-1.22+-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![Wails v2](https://img.shields.io/badge/Wails-v2-DF0000?style=for-the-badge)](https://wails.io/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-1e293b?style=for-the-badge)](#installation--build)
