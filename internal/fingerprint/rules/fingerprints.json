@@ -1,84 +1,203 @@
 {
+  "version": "2.0",
+  "schemaVersion": 2,
   "technologies": [
     {
       "name": "Cloudflare",
       "category": "CDN / WAF",
+      "description": "CDN, DDoS koruması ve WAF",
+      "website": "https://www.cloudflare.com",
+      "cpe": "cpe:2.3:a:cloudflare:cloudflare",
+      "confidence": 100,
       "headers": {
         "Server": "(?i)^cloudflare$",
         "CF-Ray": ".+",
         "CF-Cache-Status": ".+"
       },
-      "cookies": ["__cf_bm", "cf_clearance", "__cflb"]
+      "cookies": ["__cf_bm", "cf_clearance", "__cflb", "cf_ob_info"],
+      "certIssuer": "(?i)cloudflare"
     },
     {
       "name": "Amazon CloudFront",
       "category": "CDN",
+      "description": "AWS kenar CDN",
+      "website": "https://aws.amazon.com/cloudfront/",
+      "cpe": "cpe:2.3:a:amazon:cloudfront",
       "headers": {
         "X-Amz-Cf-Id": ".+",
         "X-Amz-Cf-Pop": ".+",
         "Via": "(?i)CloudFront"
-      }
+      },
+      "certIssuer": "(?i)amazon"
     },
     {
       "name": "AWS ALB / ELB",
       "category": "Load Balancer",
+      "description": "AWS Elastic Load Balancing",
+      "website": "https://aws.amazon.com/elasticloadbalancing/",
+      "cpe": "cpe:2.3:a:amazon:elastic_load_balancer",
       "headers": {
         "Server": "(?i)^awselb(?:/([\\d.]+))?"
       },
-      "cookies": ["AWSALB", "AWSALBCORS", "AWSELB"]
+      "cookies": ["AWSALB", "AWSALBCORS", "AWSELB", "AWSELBCORS"],
+      "version": "(?i)^awselb/([\\d.]+)"
+    },
+    {
+      "name": "AWS S3",
+      "category": "Cloud Storage",
+      "description": "Amazon Simple Storage Service",
+      "website": "https://aws.amazon.com/s3/",
+      "cpe": "cpe:2.3:a:amazon:simple_storage_service",
+      "headers": {
+        "Server": "(?i)^AmazonS3$",
+        "X-Amz-Request-Id": ".+"
+      },
+      "dns": {
+        "cname": ["s3[.-][a-z0-9-]+\\.amazonaws\\.com", "s3\\.amazonaws\\.com"]
+      }
     },
     {
       "name": "Akamai",
       "category": "CDN / WAF",
+      "description": "Akamai CDN ve güvenlik",
+      "website": "https://www.akamai.com",
+      "cpe": "cpe:2.3:a:akamai:global_traffic_management",
       "headers": {
         "X-Akamai-Transformed": ".+",
         "Server": "(?i)AkamaiGHost"
-      }
+      },
+      "certIssuer": "(?i)akamai"
     },
     {
       "name": "Fastly",
       "category": "CDN",
+      "description": "Edge cloud / CDN",
+      "website": "https://www.fastly.com",
+      "cpe": "cpe:2.3:a:fastly:fastly",
       "headers": {
         "X-Served-By": "(?i)^cache-",
         "X-Fastly-Request-ID": ".+"
+      },
+      "certIssuer": "(?i)fastly"
+    },
+    {
+      "name": "BunnyCDN",
+      "category": "CDN",
+      "description": "Bunny.net CDN",
+      "website": "https://bunny.net",
+      "headers": {
+        "Server": "(?i)bunnycdn"
+      },
+      "dns": {
+        "cname": ["b-cdn\\.net", "bunnycdn\\.com"]
       }
+    },
+    {
+      "name": "Azure Front Door",
+      "category": "CDN / WAF",
+      "description": "Azure Front Door",
+      "website": "https://azure.microsoft.com/services/frontdoor/",
+      "cpe": "cpe:2.3:a:microsoft:azure_front_door",
+      "headers": {
+        "X-Azure-Ref": ".+",
+        "X-FD-HealthProbe": ".+"
+      },
+      "certIssuer": "(?i)microsoft"
+    },
+    {
+      "name": "Google Cloud CDN",
+      "category": "CDN",
+      "description": "GCP Cloud CDN",
+      "website": "https://cloud.google.com/cdn",
+      "headers": {
+        "Server": "(?i)Google Frontend",
+        "Via": "(?i)google"
+      },
+      "certIssuer": "(?i)google"
     },
     {
       "name": "Imperva Incapsula",
       "category": "WAF",
+      "description": "Imperva WAF",
+      "website": "https://www.imperva.com",
+      "cpe": "cpe:2.3:a:imperva:incapsula",
       "headers": {
         "X-CDN": "(?i)Imperva",
         "X-Iinfo": ".+"
       },
-      "cookies": ["incap_ses_", "visid_incap_"]
+      "cookies": ["incap_ses_", "visid_incap_", "nlbi_"]
     },
     {
       "name": "Sucuri",
       "category": "WAF",
+      "description": "Sucuri CloudProxy WAF",
+      "website": "https://sucuri.net",
       "headers": {
         "Server": "(?i)Sucuri/Cloudproxy",
         "X-Sucuri-ID": ".+"
+      },
+      "dns": {
+        "cname": ["sucuri\\.net"]
       }
     },
     {
       "name": "F5 BIG-IP",
       "category": "Load Balancer / WAF",
+      "description": "F5 BIG-IP ADC",
+      "website": "https://www.f5.com",
+      "cpe": "cpe:2.3:a:f5:big-ip_access_policy_manager",
       "headers": {
         "Server": "(?i)BigIP"
       },
-      "cookies": ["BIGipServer", "TS01"]
+      "cookies": ["BIGipServer", "TS01a8f9e5"]
+    },
+    {
+      "name": "FortiWeb",
+      "category": "WAF",
+      "description": "Fortinet WAF",
+      "website": "https://www.fortinet.com",
+      "cookies": ["FORTIWAFSID"],
+      "headers": {
+        "Server": "(?i)FortiWeb"
+      }
+    },
+    {
+      "name": "Signal Sciences",
+      "category": "WAF",
+      "description": "Signal Sciences (Fastly) WAF",
+      "website": "https://www.fastly.com/signalsciences/",
+      "headers": {
+        "X-Sigsci-Requestid": ".+"
+      },
+      "cookies": ["sigscid"]
+    },
+    {
+      "name": "ModSecurity",
+      "category": "WAF",
+      "description": "Açık kaynak WAF (OWASP CRS ile sık kullanılır)",
+      "website": "https://modsecurity.org",
+      "headers": {
+        "Server": "(?i)mod_security"
+      }
     },
     {
       "name": "Vercel",
       "category": "PaaS / CDN",
+      "description": "Vercel platform",
+      "website": "https://vercel.com",
+      "cpe": "cpe:2.3:a:vercel:vercel",
       "headers": {
         "Server": "(?i)^Vercel$",
         "X-Vercel-Id": ".+"
-      }
+      },
+      "certIssuer": "(?i)vercel"
     },
     {
       "name": "Netlify",
       "category": "PaaS / CDN",
+      "description": "Netlify platform",
+      "website": "https://www.netlify.com",
+      "cpe": "cpe:2.3:a:netlify:netlify",
       "headers": {
         "Server": "(?i)^Netlify$",
         "X-NF-Request-ID": ".+"
@@ -87,27 +206,41 @@
     {
       "name": "Nginx",
       "category": "Web Server",
+      "description": "Nginx web sunucusu / reverse proxy",
+      "website": "https://nginx.org",
+      "cpe": "cpe:2.3:a:nginx:nginx",
       "headers": {
         "Server": "(?i)nginx(?:/([\\d.]+))?"
-      }
+      },
+      "version": "(?i)nginx/([\\d.]+)"
     },
     {
       "name": "Apache HTTP Server",
       "category": "Web Server",
+      "description": "Apache HTTP Server",
+      "website": "https://httpd.apache.org",
+      "cpe": "cpe:2.3:a:apache:http_server",
       "headers": {
         "Server": "(?i)Apache(?:/([\\d.]+))?"
-      }
+      },
+      "version": "(?i)Apache/([\\d.]+)"
     },
     {
       "name": "Microsoft IIS",
       "category": "Web Server",
+      "description": "Microsoft Internet Information Services",
+      "website": "https://www.iis.net",
+      "cpe": "cpe:2.3:a:microsoft:internet_information_services",
       "headers": {
         "Server": "(?i)Microsoft-IIS(?:/([\\d.]+))?"
-      }
+      },
+      "version": "(?i)Microsoft-IIS/([\\d.]+)"
     },
     {
       "name": "LiteSpeed",
       "category": "Web Server",
+      "description": "LiteSpeed Web Server",
+      "website": "https://www.litespeedtech.com",
       "headers": {
         "Server": "(?i)^LiteSpeed$"
       }
@@ -115,13 +248,61 @@
     {
       "name": "Caddy",
       "category": "Web Server",
+      "description": "Caddy web sunucusu",
+      "website": "https://caddyserver.com",
+      "cpe": "cpe:2.3:a:caddyserver:caddy",
       "headers": {
         "Server": "(?i)^Caddy$"
       }
     },
     {
+      "name": "lighttpd",
+      "category": "Web Server",
+      "description": "lighttpd",
+      "website": "https://www.lighttpd.net",
+      "cpe": "cpe:2.3:a:lighttpd:lighttpd",
+      "headers": {
+        "Server": "(?i)lighttpd(?:/([\\d.]+))?"
+      },
+      "version": "(?i)lighttpd/([\\d.]+)"
+    },
+    {
+      "name": "HAProxy",
+      "category": "Load Balancer",
+      "description": "HAProxy yük dengeleyici",
+      "website": "https://www.haproxy.org",
+      "cpe": "cpe:2.3:a:haproxy:haproxy",
+      "headers": {
+        "Server": "(?i)haproxy"
+      }
+    },
+    {
+      "name": "Varnish",
+      "category": "Reverse Proxy / Cache",
+      "description": "Varnish HTTP cache",
+      "website": "https://varnish-cache.org",
+      "cpe": "cpe:2.3:a:varnish-software:varnish_cache",
+      "headers": {
+        "Via": "(?i)varnish",
+        "X-Varnish": "\\d+"
+      }
+    },
+    {
+      "name": "Traefik",
+      "category": "Reverse Proxy",
+      "description": "Traefik edge router",
+      "website": "https://traefik.io",
+      "cpe": "cpe:2.3:a:traefik:traefik",
+      "headers": {
+        "Server": "(?i)^traefik"
+      }
+    },
+    {
       "name": "Envoy",
       "category": "Reverse Proxy",
+      "description": "Envoy proxy (Istio vb.)",
+      "website": "https://www.envoyproxy.io",
+      "cpe": "cpe:2.3:a:envoyproxy:envoy",
       "headers": {
         "Server": "(?i)^envoy$",
         "X-Envoy-Upstream-Service-Time": ".+"
@@ -130,84 +311,102 @@
     {
       "name": "OpenResty",
       "category": "Web Server",
+      "description": "Nginx + LuaJIT",
+      "website": "https://openresty.org",
+      "cpe": "cpe:2.3:a:openresty:openresty",
       "headers": {
         "Server": "(?i)openresty(?:/([\\d.]+))?"
       },
+      "version": "(?i)openresty/([\\d.]+)",
       "implies": ["Nginx"]
+    },
+    {
+      "name": "Gunicorn",
+      "category": "Application Server",
+      "description": "Python WSGI HTTP server",
+      "website": "https://gunicorn.org",
+      "cpe": "cpe:2.3:a:gunicorn:gunicorn",
+      "headers": {
+        "Server": "(?i)gunicorn(?:/([\\d.]+))?"
+      },
+      "version": "(?i)gunicorn/([\\d.]+)",
+      "implies": ["Python"]
+    },
+    {
+      "name": "uWSGI",
+      "category": "Application Server",
+      "description": "uWSGI application server",
+      "website": "https://uwsgi-docs.readthedocs.io",
+      "cpe": "cpe:2.3:a:unbit:uwsgi",
+      "headers": {
+        "Server": "(?i)uWSGI(?:/([\\d.]+))?"
+      },
+      "version": "(?i)uWSGI/([\\d.]+)"
     },
     {
       "name": "Apache Tomcat",
       "category": "Application Server",
+      "description": "Apache Tomcat servlet container",
+      "website": "https://tomcat.apache.org",
+      "cpe": "cpe:2.3:a:apache:tomcat",
       "headers": {
         "Server": "(?i)Apache-Coyote(?:/([\\d.]+))?"
       },
       "html": ["(?i)<title>Apache Tomcat(?:/([\\d.]+))?"],
-      "implies": ["Java"]
+      "implies": ["Java"],
+      "version": "(?i)Apache(?: Tomcat|-Coyote)/([\\d.]+)"
     },
     {
       "name": "PHP",
       "category": "Programming Language",
+      "description": "PHP runtime",
+      "website": "https://www.php.net",
+      "cpe": "cpe:2.3:a:php:php",
       "headers": {
         "X-Powered-By": "(?i)PHP(?:/([\\d.]+))?"
       },
-      "cookies": ["PHPSESSID"]
+      "cookies": ["PHPSESSID"],
+      "version": "(?i)PHP/([\\d.]+)"
     },
     {
       "name": "ASP.NET",
       "category": "Web Framework",
+      "description": "ASP.NET (Framework)",
+      "website": "https://dotnet.microsoft.com/apps/aspnet",
+      "cpe": "cpe:2.3:a:microsoft:asp.net",
       "headers": {
         "X-AspNet-Version": "([\\d.]+)",
         "X-AspNetMvc-Version": "([\\d.]+)",
         "X-Powered-By": "(?i)ASP\\.NET"
       },
-      "cookies": ["ASP.NET_SessionId", ".ASPXAUTH"]
+      "cookies": ["ASP.NET_SessionId", ".ASPXAUTH"],
+      "version": "^([\\d.]+)$"
+    },
+    {
+      "name": "ASP.NET Core",
+      "category": "Web Framework",
+      "description": "ASP.NET Core (modern)",
+      "website": "https://dotnet.microsoft.com/apps/aspnet",
+      "cpe": "cpe:2.3:a:microsoft:asp.net_core",
+      "headers": {
+        "Server": "(?i)^Kestrel$"
+      },
+      "excludes": ["ASP.NET"]
     },
     {
       "name": "Java",
       "category": "Programming Language",
+      "description": "JVM tabanlı uygulama",
+      "website": "https://www.java.com",
+      "cpe": "cpe:2.3:a:oracle:jre",
       "cookies": ["JSESSIONID"]
-    },
-    {
-      "name": "Express",
-      "category": "Web Framework",
-      "headers": {
-        "X-Powered-By": "(?i)^Express$"
-      },
-      "implies": ["Node.js"]
-    },
-    {
-      "name": "Node.js",
-      "category": "Runtime",
-      "headers": {
-        "X-Powered-By": "(?i)Node\\.js"
-      }
-    },
-    {
-      "name": "Laravel",
-      "category": "Web Framework",
-      "cookies": ["laravel_session", "XSRF-TOKEN"],
-      "implies": ["PHP"]
-    },
-    {
-      "name": "Django",
-      "category": "Web Framework",
-      "cookies": ["csrftoken", "django_language"],
-      "html": ["name=[\"']csrfmiddlewaretoken[\"']"],
-      "implies": ["Python"]
-    },
-    {
-      "name": "Ruby on Rails",
-      "category": "Web Framework",
-      "headers": {
-        "X-Runtime": "^[\\d.]+$",
-        "X-Request-Id": ".+"
-      },
-      "html": ["<meta name=[\"']csrf-param[\"'] content=[\"']authenticity_token[\"']"],
-      "implies": ["Ruby"]
     },
     {
       "name": "Spring Boot",
       "category": "Web Framework",
+      "description": "Spring Boot uygulaması",
+      "website": "https://spring.io/projects/spring-boot",
+      "cpe": "cpe:2.3:a:vmware:spring_boot",
       "headers": {
         "X-Application-Context": ".+"
       },
@@ -215,52 +414,252 @@
       "implies": ["Java"]
     },
     {
+      "name": "Express",
+      "category": "Web Framework",
+      "description": "Express.js (Node)",
+      "website": "https://expressjs.com",
+      "cpe": "cpe:2.3:a:expressjs:express",
+      "headers": {
+        "X-Powered-By": "(?i)^Express$"
+      },
+      "implies": ["Node.js"]
+    },
+    {
+      "name": "Koa",
+      "category": "Web Framework",
+      "description": "Koa.js",
+      "website": "https://koajs.com",
+      "headers": {
+        "X-Powered-By": "(?i)^koa$"
+      },
+      "implies": ["Node.js"]
+    },
+    {
+      "name": "Hapi",
+      "category": "Web Framework",
+      "description": "hapi framework",
+      "website": "https://hapi.dev",
+      "headers": {
+        "X-Powered-By": "(?i)^hapi$"
+      },
+      "implies": ["Node.js"]
+    },
+    {
+      "name": "NestJS",
+      "category": "Web Framework",
+      "description": "NestJS (Node/TS)",
+      "website": "https://nestjs.com",
+      "headers": {
+        "X-Powered-By": "(?i)^NestJS$"
+      },
+      "implies": ["Node.js"]
+    },
+    {
+      "name": "Node.js",
+      "category": "Runtime",
+      "description": "Node.js runtime",
+      "website": "https://nodejs.org",
+      "cpe": "cpe:2.3:a:nodejs:node.js",
+      "headers": {
+        "X-Powered-By": "(?i)Node\\.js"
+      }
+    },
+    {
+      "name": "Laravel",
+      "category": "Web Framework",
+      "description": "Laravel PHP framework",
+      "website": "https://laravel.com",
+      "cpe": "cpe:2.3:a:laravel:laravel",
+      "cookies": ["laravel_session"],
+      "implies": ["PHP"]
+    },
+    {
+      "name": "Symfony",
+      "category": "Web Framework",
+      "description": "Symfony PHP framework",
+      "website": "https://symfony.com",
+      "cpe": "cpe:2.3:a:sensiolabs:symfony",
+      "headers": {
+        "X-Debug-Token": ".+"
+      },
+      "cookies": ["sf_redirect"],
+      "implies": ["PHP"]
+    },
+    {
+      "name": "CodeIgniter",
+      "category": "Web Framework",
+      "description": "CodeIgniter PHP framework",
+      "website": "https://codeigniter.com",
+      "cookies": ["ci_session"],
+      "implies": ["PHP"]
+    },
+    {
+      "name": "Django",
+      "category": "Web Framework",
+      "description": "Django",
+      "website": "https://www.djangoproject.com",
+      "cpe": "cpe:2.3:a:djangoproject:django",
+      "cookies": ["csrftoken", "django_language"],
+      "html": ["name=[\"']csrfmiddlewaretoken[\"']"],
+      "implies": ["Python"]
+    },
+    {
+      "name": "Flask",
+      "category": "Web Framework",
+      "description": "Flask",
+      "website": "https://flask.palletsprojects.com",
+      "cpe": "cpe:2.3:a:palletsprojects:flask",
+      "headers": {
+        "Server": "(?i)Werkzeug(?:/([\\d.]+))?"
+      },
+      "version": "(?i)Werkzeug/([\\d.]+)",
+      "implies": ["Python"]
+    },
+    {
+      "name": "FastAPI",
+      "category": "Web Framework",
+      "description": "FastAPI",
+      "website": "https://fastapi.tiangolo.com",
+      "cpe": "cpe:2.3:a:tiangolo:fastapi",
+      "headers": {
+        "Server": "(?i)^uvicorn$"
+      },
+      "implies": ["Python"]
+    },
+    {
+      "name": "Ruby on Rails",
+      "category": "Web Framework",
+      "description": "Rails",
+      "website": "https://rubyonrails.org",
+      "cpe": "cpe:2.3:a:rubyonrails:rails",
+      "headers": {
+        "X-Runtime": "^[\\d.]+$"
+      },
+      "html": ["<meta name=[\"']csrf-param[\"'] content=[\"']authenticity_token[\"']"],
+      "implies": ["Ruby"]
+    },
+    {
       "name": "Python",
       "category": "Programming Language",
+      "description": "Python runtime",
+      "website": "https://www.python.org",
+      "cpe": "cpe:2.3:a:python:python",
       "headers": {
-        "Server": "(?i)(?:Python|Gunicorn|Uvicorn|Werkzeug)(?:/([\\d.]+))?"
-      }
+        "Server": "(?i)Python(?:/([\\d.]+))?"
+      },
+      "version": "(?i)Python/([\\d.]+)"
     },
     {
       "name": "Ruby",
       "category": "Programming Language",
+      "description": "Ruby runtime",
+      "website": "https://www.ruby-lang.org",
       "headers": {
         "Server": "(?i)(?:Phusion Passenger|Puma|Unicorn|WEBrick)(?:/([\\d.]+))?"
-      }
+      },
+      "version": "(?i)(?:Phusion Passenger|Puma|Unicorn|WEBrick)/([\\d.]+)"
     },
     {
       "name": "WordPress",
       "category": "CMS",
+      "description": "WordPress CMS",
+      "website": "https://wordpress.org",
+      "cpe": "cpe:2.3:a:wordpress:wordpress",
       "headers": {
         "X-Pingback": "/xmlrpc\\.php$",
         "Link": "rel=\"https://api\\.w\\.org/\""
       },
-      "metaGenerator": "(?i)^WordPress\\s*([\\d.]+)?",
+      "meta": {
+        "generator": "(?i)^WordPress\\s*([\\d.]+)?"
+      },
       "html": ["/wp-content/(?:themes|plugins)/", "/wp-includes/"],
       "scripts": ["/wp-includes/js/", "/wp-content/"],
+      "url": ["/wp-login\\.php", "/wp-admin/"],
+      "version": "(?i)^WordPress\\s*([\\d.]+)",
       "implies": ["PHP"]
+    },
+    {
+      "name": "WooCommerce",
+      "category": "E-Commerce",
+      "description": "WordPress e-ticaret eklentisi",
+      "website": "https://woocommerce.com",
+      "cpe": "cpe:2.3:a:woocommerce:woocommerce",
+      "html": ["/wp-content/plugins/woocommerce/", "woocommerce-page"],
+      "scripts": ["/woocommerce/assets/"],
+      "implies": ["WordPress", "PHP"]
     },
     {
       "name": "Drupal",
       "category": "CMS",
+      "description": "Drupal CMS",
+      "website": "https://www.drupal.org",
+      "cpe": "cpe:2.3:a:drupal:drupal",
       "headers": {
         "X-Drupal-Cache": ".+",
         "X-Generator": "(?i)Drupal\\s*([\\d.]+)?"
       },
-      "metaGenerator": "(?i)^Drupal\\s*([\\d.]+)?",
+      "meta": {
+        "generator": "(?i)^Drupal\\s*([\\d.]+)?"
+      },
       "html": ["Drupal\\.settings", "/sites/default/files/"],
+      "version": "(?i)Drupal\\s*([\\d.]+)",
       "implies": ["PHP"]
     },
     {
       "name": "Joomla",
       "category": "CMS",
-      "metaGenerator": "(?i)^Joomla!\\s*([\\d.]+)?",
+      "description": "Joomla CMS",
+      "website": "https://www.joomla.org",
+      "cpe": "cpe:2.3:a:joomla:joomla",
+      "meta": {
+        "generator": "(?i)^Joomla!\\s*([\\d.]+)?"
+      },
       "html": ["/media/jui/js/", "/components/com_"],
+      "version": "(?i)^Joomla!\\s*([\\d.]+)",
       "implies": ["PHP"]
+    },
+    {
+      "name": "TYPO3",
+      "category": "CMS",
+      "description": "TYPO3 CMS",
+      "website": "https://typo3.org",
+      "cpe": "cpe:2.3:a:typo3:typo3",
+      "meta": {
+        "generator": "(?i)^TYPO3\\s*([\\d.]+)?"
+      },
+      "html": ["typo3temp/", "typo3conf/"],
+      "version": "(?i)^TYPO3\\s*([\\d.]+)",
+      "implies": ["PHP"]
+    },
+    {
+      "name": "Ghost",
+      "category": "CMS",
+      "description": "Ghost CMS",
+      "website": "https://ghost.org",
+      "headers": {
+        "X-Ghost-Cache-Status": ".+"
+      },
+      "meta": {
+        "generator": "(?i)^Ghost\\s*([\\d.]+)?"
+      },
+      "version": "(?i)^Ghost\\s*([\\d.]+)",
+      "implies": ["Node.js"]
+    },
+    {
+      "name": "Strapi",
+      "category": "Headless CMS",
+      "description": "Strapi headless CMS",
+      "website": "https://strapi.io",
+      "headers": {
+        "X-Powered-By": "(?i)^Strapi$"
+      }
     },
     {
       "name": "Shopify",
       "category": "E-Commerce",
+      "description": "Shopify",
+      "website": "https://www.shopify.com",
+      "cpe": "cpe:2.3:a:shopify:shopify",
       "headers": {
         "X-ShopId": ".+",
         "X-Sorting-Hat-ShopId": ".+"
@@ -271,129 +670,489 @@
     {
       "name": "Magento",
       "category": "E-Commerce",
-      "cookies": ["PHPSESSID", "mage-cache-sessid"],
+      "description": "Adobe Commerce / Magento",
+      "website": "https://business.adobe.com/products/magento/magento-commerce.html",
+      "cpe": "cpe:2.3:a:magento:magento",
+      "cookies": ["mage-cache-sessid", "mage-messages"],
       "html": ["/static/version\\d+/", "Mage\\.Cookies"],
       "implies": ["PHP"]
     },
     {
-      "name": "Ghost",
-      "category": "CMS",
-      "headers": {
-        "X-Ghost-Cache-Status": ".+"
-      },
-      "metaGenerator": "(?i)^Ghost\\s*([\\d.]+)?",
-      "implies": ["Node.js"]
+      "name": "PrestaShop",
+      "category": "E-Commerce",
+      "description": "PrestaShop",
+      "website": "https://www.prestashop.com",
+      "cpe": "cpe:2.3:a:prestashop:prestashop",
+      "html": ["var prestashop", "prestashop\\.js"],
+      "implies": ["PHP"]
+    },
+    {
+      "name": "OpenCart",
+      "category": "E-Commerce",
+      "description": "OpenCart",
+      "website": "https://www.opencart.com",
+      "cpe": "cpe:2.3:a:opencart:opencart",
+      "cookies": ["OCSESSID"],
+      "html": ["/catalog/view/theme/"],
+      "implies": ["PHP"]
+    },
+    {
+      "name": "Webflow",
+      "category": "Website Builder",
+      "description": "Webflow hosting",
+      "website": "https://webflow.com",
+      "html": ["data-wf-page", "data-wf-site", "webflow\\.js"],
+      "dns": {
+        "cname": ["proxy-ssl\\.webflow\\.com", "webflow\\.io"]
+      }
+    },
+    {
+      "name": "Wix",
+      "category": "Website Builder",
+      "description": "Wix sitesi",
+      "website": "https://www.wix.com",
+      "html": ["static\\.parastorage\\.com", "wix-image\\.com"]
+    },
+    {
+      "name": "Squarespace",
+      "category": "Website Builder",
+      "description": "Squarespace",
+      "website": "https://www.squarespace.com",
+      "html": ["static\\.squarespace\\.com", "squarespace-cdn\\.com"]
     },
     {
       "name": "Next.js",
       "category": "Frontend Framework",
+      "description": "Next.js (React)",
+      "website": "https://nextjs.org",
+      "cpe": "cpe:2.3:a:vercel:next.js",
       "headers": {
         "X-Powered-By": "(?i)^Next\\.js\\s*([\\d.]+)?"
       },
       "html": ["id=[\"']__NEXT_DATA__[\"']", "/_next/static/"],
       "scripts": ["/_next/static/"],
+      "version": "(?i)^Next\\.js\\s*([\\d.]+)",
       "implies": ["React", "Node.js"]
     },
     {
       "name": "Nuxt.js",
       "category": "Frontend Framework",
+      "description": "Nuxt (Vue)",
+      "website": "https://nuxt.com",
+      "cpe": "cpe:2.3:a:nuxt:nuxt",
       "html": ["window\\.__NUXT__", "id=[\"']__nuxt[\"']"],
       "scripts": ["/_nuxt/"],
       "implies": ["Vue.js", "Node.js"]
     },
     {
+      "name": "Astro",
+      "category": "Frontend Framework",
+      "description": "Astro",
+      "website": "https://astro.build",
+      "meta": {
+        "generator": "(?i)^Astro\\s*v?([\\d.]+)?"
+      },
+      "html": ["astro-island", "data-astro-cid-"],
+      "version": "(?i)^Astro\\s*v?([\\d.]+)"
+    },
+    {
+      "name": "Remix",
+      "category": "Frontend Framework",
+      "description": "Remix (React)",
+      "website": "https://remix.run",
+      "html": ["__remixContext"],
+      "implies": ["React", "Node.js"]
+    },
+    {
+      "name": "SvelteKit",
+      "category": "Frontend Framework",
+      "description": "SvelteKit",
+      "website": "https://kit.svelte.dev",
+      "html": ["__sveltekit/", "data-sveltekit-"],
+      "implies": ["Svelte", "Node.js"]
+    },
+    {
       "name": "React",
       "category": "JavaScript Framework",
+      "description": "React",
+      "website": "https://react.dev",
+      "cpe": "cpe:2.3:a:facebook:react",
       "html": ["data-reactroot", "data-reactid", "__REACT_DEVTOOLS_GLOBAL_HOOK__"],
       "scripts": ["react(?:-dom)?(?:\\.production\\.min)?\\.js"]
     },
     {
       "name": "Vue.js",
       "category": "JavaScript Framework",
+      "description": "Vue.js",
+      "website": "https://vuejs.org",
+      "cpe": "cpe:2.3:a:vuejs:vue.js",
       "html": ["data-v-[a-f0-9]{6,8}", "__VUE__"],
       "scripts": ["vue(?:\\.runtime)?(?:\\.global)?(?:\\.prod)?\\.js"]
     },
     {
       "name": "Angular",
       "category": "JavaScript Framework",
+      "description": "Angular",
+      "website": "https://angular.io",
+      "cpe": "cpe:2.3:a:google:angular",
       "html": ["ng-version=[\"']([\\d.]+)[\"']", "<app-root"],
-      "scripts": ["(?:main|polyfills|runtime)\\.[a-f0-9]+\\.js"]
+      "scripts": ["(?:main|polyfills|runtime)\\.[a-f0-9]+\\.js"],
+      "version": "ng-version=[\"']([\\d.]+)[\"']"
     },
     {
       "name": "Svelte",
       "category": "JavaScript Framework",
+      "description": "Svelte",
+      "website": "https://svelte.dev",
       "html": ["svelte-[a-z0-9]{6}"],
       "scripts": ["/_app/immutable/"]
     },
     {
+      "name": "Alpine.js",
+      "category": "JavaScript Library",
+      "description": "Alpine.js",
+      "website": "https://alpinejs.dev",
+      "html": ["x-data=", "x-init=", "x-bind:"],
+      "scripts": ["alpinejs"]
+    },
+    {
+      "name": "HTMX",
+      "category": "JavaScript Library",
+      "description": "htmx",
+      "website": "https://htmx.org",
+      "html": ["hx-get=", "hx-post=", "hx-target="],
+      "scripts": ["htmx(?:\\.min)?\\.js"]
+    },
+    {
+      "name": "Ember.js",
+      "category": "JavaScript Framework",
+      "description": "Ember.js",
+      "website": "https://emberjs.com",
+      "html": ["ember-view", "data-ember-action"],
+      "scripts": ["ember(?:\\.min)?\\.js"]
+    },
+    {
+      "name": "Backbone.js",
+      "category": "JavaScript Library",
+      "description": "Backbone.js",
+      "website": "https://backbonejs.org",
+      "scripts": ["backbone(?:\\.min)?\\.js"]
+    },
+    {
+      "name": "Preact",
+      "category": "JavaScript Library",
+      "description": "Preact",
+      "website": "https://preactjs.com",
+      "js": ["__PREACT_DEVTOOLS__"],
+      "scripts": ["preact(?:\\.min)?\\.js"]
+    },
+    {
       "name": "jQuery",
       "category": "JavaScript Library",
-      "scripts": ["jquery(?:[-.]([\\d.]+))?(?:\\.min)?\\.js"]
+      "description": "jQuery kütüphanesi",
+      "website": "https://jquery.com",
+      "cpe": "cpe:2.3:a:jquery:jquery",
+      "scripts": ["jquery(?:[-.]([\\d.]+))?(?:\\.min)?\\.js"],
+      "js": ["jQuery\\.fn\\.jquery"],
+      "version": "jquery[-.]([\\d.]+)"
     },
     {
       "name": "Bootstrap",
       "category": "UI Framework",
+      "description": "Bootstrap",
+      "website": "https://getbootstrap.com",
+      "cpe": "cpe:2.3:a:getbootstrap:bootstrap",
       "html": ["bootstrap(?:\\.min)?\\.css"],
       "scripts": ["bootstrap(?:\\.bundle)?(?:\\.min)?\\.js"]
     },
     {
       "name": "Tailwind CSS",
       "category": "UI Framework",
+      "description": "Tailwind CSS",
+      "website": "https://tailwindcss.com",
       "html": ["--tw-ring-offset-shadow", "--tw-translate-x"]
+    },
+    {
+      "name": "Material UI",
+      "category": "UI Framework",
+      "description": "MUI (React)",
+      "website": "https://mui.com",
+      "html": ["MuiButton", "MuiContainer", "Mui[A-Z][a-zA-Z]+-root"],
+      "implies": ["React"]
+    },
+    {
+      "name": "Ant Design",
+      "category": "UI Framework",
+      "description": "Ant Design",
+      "website": "https://ant.design",
+      "html": ["ant-btn", "ant-form", "ant-layout"]
+    },
+    {
+      "name": "Bulma",
+      "category": "UI Framework",
+      "description": "Bulma CSS",
+      "website": "https://bulma.io",
+      "html": ["bulma(?:\\.min)?\\.css"]
+    },
+    {
+      "name": "Google Analytics",
+      "category": "Analytics",
+      "description": "Google Analytics (Universal / GA4)",
+      "website": "https://analytics.google.com",
+      "scripts": [
+        "google-analytics\\.com/analytics\\.js",
+        "googletagmanager\\.com/gtag/js"
+      ],
+      "js": ["gtag", "_gaq"]
+    },
+    {
+      "name": "Google Tag Manager",
+      "category": "Tag Manager",
+      "description": "Google Tag Manager",
+      "website": "https://tagmanager.google.com",
+      "scripts": ["googletagmanager\\.com/gtm\\.js"],
+      "js": ["dataLayer"]
+    },
+    {
+      "name": "Hotjar",
+      "category": "Analytics",
+      "description": "Hotjar heatmap",
+      "website": "https://www.hotjar.com",
+      "scripts": ["static\\.hotjar\\.com"],
+      "js": ["hj"]
+    },
+    {
+      "name": "Segment",
+      "category": "Analytics",
+      "description": "Segment",
+      "website": "https://segment.com",
+      "scripts": ["cdn\\.segment\\.com"]
+    },
+    {
+      "name": "Mixpanel",
+      "category": "Analytics",
+      "description": "Mixpanel",
+      "website": "https://mixpanel.com",
+      "scripts": ["cdn\\.mxpnl\\.com", "mixpanel\\.com"]
+    },
+    {
+      "name": "Meta Pixel",
+      "category": "Advertising",
+      "description": "Facebook/Meta Pixel",
+      "website": "https://www.facebook.com/business/tools/meta-pixel",
+      "scripts": ["connect\\.facebook\\.net/.+/fbevents\\.js"],
+      "js": ["fbq"]
+    },
+    {
+      "name": "HubSpot",
+      "category": "Marketing",
+      "description": "HubSpot",
+      "website": "https://www.hubspot.com",
+      "scripts": ["js\\.hs-scripts\\.com", "js\\.hsforms\\.net"],
+      "js": ["_hsq"]
+    },
+    {
+      "name": "Intercom",
+      "category": "Support / Chat",
+      "description": "Intercom live chat",
+      "website": "https://www.intercom.com",
+      "scripts": ["widget\\.intercom\\.io"],
+      "js": ["Intercom"]
+    },
+    {
+      "name": "Zendesk",
+      "category": "Support",
+      "description": "Zendesk",
+      "website": "https://www.zendesk.com",
+      "scripts": ["static\\.zdassets\\.com"],
+      "js": ["zEmbed"]
+    },
+    {
+      "name": "Sentry",
+      "category": "Monitoring",
+      "description": "Sentry error tracking",
+      "website": "https://sentry.io",
+      "scripts": ["browser\\.sentry-cdn\\.com"],
+      "js": ["Sentry"]
+    },
+    {
+      "name": "Datadog RUM",
+      "category": "Monitoring",
+      "description": "Datadog Real User Monitoring",
+      "website": "https://www.datadoghq.com",
+      "scripts": ["datadoghq-browser-agent\\.com"],
+      "js": ["DD_RUM", "DD_LOGS"]
+    },
+    {
+      "name": "New Relic",
+      "category": "Monitoring",
+      "description": "New Relic browser agent",
+      "website": "https://newrelic.com",
+      "scripts": ["js-agent\\.newrelic\\.com"],
+      "js": ["NREUM"]
+    },
+    {
+      "name": "Auth0",
+      "category": "Identity / SSO",
+      "description": "Auth0",
+      "website": "https://auth0.com",
+      "cpe": "cpe:2.3:a:auth0:auth0",
+      "cookies": ["auth0", "auth0_compat"],
+      "dns": {
+        "cname": ["auth0\\.com", "cdn\\.auth0\\.com"]
+      }
+    },
+    {
+      "name": "Okta",
+      "category": "Identity / SSO",
+      "description": "Okta",
+      "website": "https://www.okta.com",
+      "cpe": "cpe:2.3:a:okta:okta",
+      "html": ["okta-sign-in", "oktacdn\\.com"],
+      "dns": {
+        "cname": ["okta\\.com", "oktapreview\\.com"]
+      }
+    },
+    {
+      "name": "Keycloak",
+      "category": "Identity / SSO",
+      "description": "Red Hat Keycloak",
+      "website": "https://www.keycloak.org",
+      "cpe": "cpe:2.3:a:redhat:keycloak",
+      "cookies": ["KEYCLOAK_SESSION", "AUTH_SESSION_ID"],
+      "html": ["/realms/.+/protocol/openid-connect", "kc-login"]
+    },
+    {
+      "name": "Firebase Auth",
+      "category": "Identity / SSO",
+      "description": "Firebase Authentication",
+      "website": "https://firebase.google.com/products/auth",
+      "scripts": ["www\\.gstatic\\.com/firebasejs/"],
+      "js": ["firebase"]
     },
     {
       "name": "Grafana",
       "category": "DevOps / Monitoring",
+      "description": "Grafana",
+      "website": "https://grafana.com",
+      "cpe": "cpe:2.3:a:grafana:grafana",
       "cookies": ["grafana_session"],
       "html": ["\"appSubUrl\"", "<title>Grafana</title>"]
     },
     {
       "name": "Jenkins",
       "category": "CI / CD",
+      "description": "Jenkins",
+      "website": "https://www.jenkins.io",
+      "cpe": "cpe:2.3:a:jenkins:jenkins",
       "headers": {
         "X-Jenkins": "([\\d.]+)",
         "X-Hudson": ".+"
       },
-      "html": ["data-resurl=[\"']/static/"]
+      "html": ["data-resurl=[\"']/static/"],
+      "icon": ["81586312"],
+      "version": "^([\\d.]+)$"
     },
     {
       "name": "GitLab",
       "category": "DevOps / SCM",
+      "description": "GitLab",
+      "website": "https://about.gitlab.com",
+      "cpe": "cpe:2.3:a:gitlab:gitlab",
       "cookies": ["_gitlab_session"],
       "html": ["content=[\"']GitLab[\"']", "gon\\.api_version"]
     },
     {
       "name": "Kibana",
       "category": "DevOps / Monitoring",
+      "description": "Elastic Kibana",
+      "website": "https://www.elastic.co/kibana",
+      "cpe": "cpe:2.3:a:elastic:kibana",
       "headers": {
         "kbn-name": ".+",
         "kbn-version": "([\\d.]+)"
       },
-      "html": ["kbn-injected-metadata"]
-    },
-    {
-      "name": "Swagger UI",
-      "category": "API Documentation",
-      "html": ["swagger-ui-bundle\\.js", "id=[\"']swagger-ui[\"']"],
-      "scripts": ["swagger-ui-bundle\\.js"]
-    },
-    {
-      "name": "Keycloak",
-      "category": "Identity / SSO",
-      "cookies": ["KEYCLOAK_SESSION", "AUTH_SESSION_ID"],
-      "html": ["/realms/.+/protocol/openid-connect", "kc-login"]
+      "html": ["kbn-injected-metadata"],
+      "version": "^([\\d.]+)$"
     },
     {
       "name": "Prometheus",
       "category": "DevOps / Monitoring",
+      "description": "Prometheus",
+      "website": "https://prometheus.io",
+      "cpe": "cpe:2.3:a:prometheus:prometheus",
       "html": ["<title>Prometheus Time Series Collection and Processing Server</title>"]
+    },
+    {
+      "name": "SonarQube",
+      "category": "DevOps / Code Quality",
+      "description": "SonarQube",
+      "website": "https://www.sonarsource.com/products/sonarqube/",
+      "cpe": "cpe:2.3:a:sonarsource:sonarqube",
+      "cookies": ["JWT-SESSION"],
+      "html": ["<title>SonarQube</title>"]
+    },
+    {
+      "name": "Argo CD",
+      "category": "DevOps / GitOps",
+      "description": "Argo CD",
+      "website": "https://argo-cd.readthedocs.io",
+      "cookies": ["argocd.token"],
+      "html": ["<title>Argo CD</title>"]
+    },
+    {
+      "name": "Rancher",
+      "category": "DevOps / K8s",
+      "description": "Rancher",
+      "website": "https://www.rancher.com",
+      "headers": {
+        "X-Rancher-Version": "([\\d.]+)"
+      },
+      "html": ["<title>Rancher</title>"],
+      "version": "^([\\d.]+)$"
+    },
+    {
+      "name": "Harbor",
+      "category": "DevOps / Registry",
+      "description": "Harbor registry",
+      "website": "https://goharbor.io",
+      "cookies": ["harbor-lang"],
+      "html": ["<title>Harbor</title>"]
+    },
+    {
+      "name": "Swagger UI",
+      "category": "API Documentation",
+      "description": "Swagger UI",
+      "website": "https://swagger.io/tools/swagger-ui/",
+      "html": ["swagger-ui-bundle\\.js", "id=[\"']swagger-ui[\"']"],
+      "scripts": ["swagger-ui-bundle\\.js"]
     },
     {
       "name": "phpMyAdmin",
       "category": "Database Admin",
+      "description": "phpMyAdmin",
+      "website": "https://www.phpmyadmin.net",
+      "cpe": "cpe:2.3:a:phpmyadmin:phpmyadmin",
       "cookies": ["phpMyAdmin"],
       "html": ["<title>phpMyAdmin", "pma_username"],
       "implies": ["PHP"]
+    },
+    {
+      "name": "Jira",
+      "category": "Project Management",
+      "description": "Atlassian Jira",
+      "website": "https://www.atlassian.com/software/jira",
+      "cpe": "cpe:2.3:a:atlassian:jira",
+      "cookies": ["atlassian.xsrf.token"],
+      "html": ["jira\\.webresources", "com\\.atlassian\\.jira"]
+    },
+    {
+      "name": "Confluence",
+      "category": "Wiki / Docs",
+      "description": "Atlassian Confluence",
+      "website": "https://www.atlassian.com/software/confluence",
+      "cpe": "cpe:2.3:a:atlassian:confluence",
+      "html": ["ajs-version-number", "com\\.atlassian\\.confluence"]
     }
   ]
 }
