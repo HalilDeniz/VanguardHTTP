@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
             Vanguard<span className="text-emerald-600 dark:text-emerald-400">HTTP</span>
           </h1>
           <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold rounded bg-slate-100 dark:bg-cyber-surface text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-cyber-border">
-            v1.0.0
+            v1.1.0.0
           </span>
         </div>
       </div>
