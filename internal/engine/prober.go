@@ -230,17 +230,7 @@ func executeSingleAttempt(
 		result.TLS = fingerprint.ExtractTLSInfo(resp.TLS)
 	}
 
-	// Technology stack detection
-	if cfg.EnableTechDetect {
-		result.Technologies = fingerprint.DetectTechnologies(
-			resp.Header,
-			bodyBytes,
-			htmlAnalysis,
-			result.DNS.CDN,
-		)
-	}
-
-	// Favicon MMH3 hashing (only for live responses where favicon probing is enabled)
+	// Favicon MMH3 hashing (collected before tech detection so icon rules can match)
 	if cfg.EnableFavicon && resp.StatusCode < 500 {
 		result.Favicon = fingerprint.FetchFavicon(
 			ctx,
@@ -250,6 +240,34 @@ func executeSingleAttempt(
 			ua,
 			cfg.CustomHeaders,
 		)
+	}
+
+	// Technology stack detection (v2.0 multi-signal matching)
+	if cfg.EnableTechDetect {
+		var certIssuer string
+		if result.TLS != nil {
+			certIssuer = result.TLS.Issuer
+		}
+
+		var favMMH3 *int32
+		if result.Favicon != nil {
+			v := result.Favicon.MMH3
+			favMMH3 = &v
+		}
+
+		effectiveURL := result.FinalURL
+		if effectiveURL == "" {
+			effectiveURL = result.URL
+		}
+
+		result.Technologies = fingerprint.DetectTechnologies(fingerprint.TechEvidence{
+			URL:         effectiveURL,
+			Headers:     resp.Header,
+			Body:        string(bodyBytes),
+			CNAMEs:      result.DNS.CNAME,
+			CertIssuer:  certIssuer,
+			FaviconMMH3: favMMH3,
+		})
 	}
 
 	return result, nil
