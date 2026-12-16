@@ -3,10 +3,9 @@ package fingerprint
 import (
 	_ "embed"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"regexp"
-	"sort"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -14,278 +13,465 @@ import (
 )
 
 //go:embed rules/fingerprints.json
-var embeddedRulesJSON []byte
+var embeddedFingerprintsJSON []byte
 
-type rawRuleSet struct {
-	Technologies []rawTechRule `json:"technologies"`
+// TechEvidence carries all collected HTTP, HTML, DNS, TLS, and Favicon signals for a target.
+type TechEvidence struct {
+	URL         string
+	Headers     http.Header
+	Body        string
+	CNAMEs      []string
+	CertIssuer  string
+	FaviconMMH3 *int32
+}
+
+type ruleSetFile struct {
+	Version       string        `json:"version"`
+	SchemaVersion int           `json:"schemaVersion"`
+	Technologies  []rawTechRule `json:"technologies"`
 }
 
 type rawTechRule struct {
-	Name          string            `json:"name"`
-	Category      string            `json:"category"`
-	Headers       map[string]string `json:"headers,omitempty"`
-	Cookies       []string          `json:"cookies,omitempty"`
-	HTML          []string          `json:"html,omitempty"`
-	Scripts       []string          `json:"scripts,omitempty"`
-	MetaGenerator string            `json:"metaGenerator,omitempty"`
-	Implies       []string          `json:"implies,omitempty"`
+	Name        string            `json:"name"`
+	Category    string            `json:"category"`
+	Description string            `json:"description"`
+	Website     string            `json:"website"`
+	CPE         string            `json:"cpe"`
+	Confidence  int               `json:"confidence"`
+	Headers     map[string]string `json:"headers"`
+	Cookies     []string          `json:"cookies"`
+	CertIssuer  string            `json:"certIssuer"`
+	DNS         *rawDNSRule       `json:"dns"`
+	HTML        []string          `json:"html"`
+	Scripts     []string          `json:"scripts"`
+	Meta        map[string]string `json:"meta"`
+	JS          []string          `json:"js"`
+	URL         []string          `json:"url"`
+	Icon        []string          `json:"icon"`
+	Version     string            `json:"version"`
+	Implies     []string          `json:"implies"`
+	Excludes    []string          `json:"excludes"`
 }
 
-type compiledHeaderRule struct {
-	headerName string
-	pattern    *regexp.Regexp
+type rawDNSRule struct {
+	CNAME []string `json:"cname"`
 }
 
 type compiledTechRule struct {
-	name          string
-	category      string
-	headers       []compiledHeaderRule
-	cookies       []string
-	htmlPatterns  []*regexp.Regexp
-	scriptRegexes []*regexp.Regexp
-	metaRegex     *regexp.Regexp
-	implies       []string
+	name           string
+	category       string
+	baseConfidence int
+	headers        map[string]*regexp.Regexp
+	cookies        []string
+	certIssuer     *regexp.Regexp
+	cnamePatterns  []*regexp.Regexp
+	htmlPatterns   []*regexp.Regexp
+	scriptPatterns []*regexp.Regexp
+	metaPatterns   map[string]*regexp.Regexp
+	jsPatterns     []*regexp.Regexp
+	urlPatterns    []*regexp.Regexp
+	iconHashes     map[int32]struct{}
+	versionRegex   *regexp.Regexp
+	implies        []string
+	excludes       []string
 }
 
 var (
-	compileOnce   sync.Once
-	compiledRules []compiledTechRule
-	rulesByName   map[string]compiledTechRule
+	compiledRulesOnce sync.Once
+	compiledRules     []compiledTechRule
+	ruleIndexByName   map[string]compiledTechRule
+
+	scriptSrcRegex = regexp.MustCompile(`(?is)<script[^>]+src\s*=\s*["']([^"']+)["']`)
+	metaTagRegex   = regexp.MustCompile(`(?is)<meta\s+[^>]*>`)
+	metaNameRegex  = regexp.MustCompile(`(?i)\b(?:name|property)\s*=\s*["']([^"']+)["']`)
+	metaContRegex  = regexp.MustCompile(`(?i)\bcontent\s*=\s*["']([^"']*)["']`)
 )
 
-func loadCompiledRules() ([]compiledTechRule, map[string]compiledTechRule) {
-	compileOnce.Do(func() {
-		var rawSet rawRuleSet
-		if err := json.Unmarshal(embeddedRulesJSON, &rawSet); err != nil {
-			panic(fmt.Sprintf("fingerprint: failed to parse embedded rules JSON: %v", err))
-		}
-
-		compiledRules = make([]compiledTechRule, 0, len(rawSet.Technologies))
-		rulesByName = make(map[string]compiledTechRule, len(rawSet.Technologies))
-
-		for _, raw := range rawSet.Technologies {
-			rule := compiledTechRule{
-				name:     raw.Name,
-				category: raw.Category,
-				implies:  raw.Implies,
-			}
-
-			for hdrKey, hdrPattern := range raw.Headers {
-				re, err := regexp.Compile(hdrPattern)
-				if err != nil {
-					panic(fmt.Sprintf("fingerprint: invalid header regex in rule %q (%s): %v", raw.Name, hdrKey, err))
-				}
-				rule.headers = append(rule.headers, compiledHeaderRule{
-					headerName: strings.ToLower(strings.TrimSpace(hdrKey)),
-					pattern:    re,
-				})
-			}
-
-			for _, cookieName := range raw.Cookies {
-				trimmed := strings.ToLower(strings.TrimSpace(cookieName))
-				if trimmed != "" {
-					rule.cookies = append(rule.cookies, trimmed)
-				}
-			}
-
-			for _, htmlPat := range raw.HTML {
-				re, err := regexp.Compile(htmlPat)
-				if err != nil {
-					panic(fmt.Sprintf("fingerprint: invalid html regex in rule %q: %v", raw.Name, err))
-				}
-				rule.htmlPatterns = append(rule.htmlPatterns, re)
-			}
-
-			for _, scriptPat := range raw.Scripts {
-				re, err := regexp.Compile(scriptPat)
-				if err != nil {
-					panic(fmt.Sprintf("fingerprint: invalid script regex in rule %q: %v", raw.Name, err))
-				}
-				rule.scriptRegexes = append(rule.scriptRegexes, re)
-			}
-
-			if raw.MetaGenerator != "" {
-				re, err := regexp.Compile(raw.MetaGenerator)
-				if err != nil {
-					panic(fmt.Sprintf("fingerprint: invalid metaGenerator regex in rule %q: %v", raw.Name, err))
-				}
-				rule.metaRegex = re
-			}
-
-			compiledRules = append(compiledRules, rule)
-			rulesByName[strings.ToLower(rule.name)] = rule
-		}
-	})
-
-	return compiledRules, rulesByName
-}
-
-// DetectTechnologies inspects HTTP response headers, cookies, HTML content,
-// script paths, and meta tags against the embedded Wappalyzer-style ruleset.
-func DetectTechnologies(
-	headers http.Header,
-	body []byte,
-	htmlMeta HTMLAnalysis,
-	detectedCDN string,
-) []models.TechMatch {
-	rules, lookupMap := loadCompiledRules()
-
-	normalizedHeaders := make(map[string][]string, len(headers))
-	for k, vals := range headers {
-		normalizedHeaders[strings.ToLower(k)] = vals
-	}
-
-	cookieNames := extractCookieNames(normalizedHeaders["set-cookie"])
-	bodyText := string(body)
-
-	matched := make(map[string]models.TechMatch)
-
-	recordMatch := func(name, category, version string, confidence int) {
-		key := strings.ToLower(name)
-		existing, exists := matched[key]
-		if !exists {
-			matched[key] = models.TechMatch{
-				Name:       name,
-				Category:   category,
-				Version:    version,
-				Confidence: confidence,
-			}
+func loadCompiledRules() {
+	compiledRulesOnce.Do(func() {
+		var parsed ruleSetFile
+		if err := json.Unmarshal(embeddedFingerprintsJSON, &parsed); err != nil {
 			return
 		}
-		// Upgrade confidence and fill version if newly discovered
-		if confidence > existing.Confidence {
-			existing.Confidence = confidence
+
+		compiledRules = make([]compiledTechRule, 0, len(parsed.Technologies))
+		ruleIndexByName = make(map[string]compiledTechRule, len(parsed.Technologies))
+
+		for _, raw := range parsed.Technologies {
+			if strings.TrimSpace(raw.Name) == "" {
+				continue
+			}
+
+			baseConf := raw.Confidence
+			if baseConf <= 0 {
+				baseConf = 85
+			}
+
+			cr := compiledTechRule{
+				name:           raw.Name,
+				category:       raw.Category,
+				baseConfidence: baseConf,
+				headers:        make(map[string]*regexp.Regexp, len(raw.Headers)),
+				cookies:        raw.Cookies,
+				metaPatterns:   make(map[string]*regexp.Regexp, len(raw.Meta)),
+				iconHashes:     make(map[int32]struct{}, len(raw.Icon)),
+				implies:        raw.Implies,
+				excludes:       raw.Excludes,
+			}
+
+			for hdrName, pat := range raw.Headers {
+				if re, err := regexp.Compile(pat); err == nil {
+					cr.headers[strings.ToLower(strings.TrimSpace(hdrName))] = re
+				}
+			}
+
+			if raw.CertIssuer != "" {
+				if re, err := regexp.Compile(raw.CertIssuer); err == nil {
+					cr.certIssuer = re
+				}
+			}
+
+			if raw.DNS != nil {
+				for _, pat := range raw.DNS.CNAME {
+					if re, err := regexp.Compile("(?i)" + pat); err == nil {
+						cr.cnamePatterns = append(cr.cnamePatterns, re)
+					}
+				}
+			}
+
+			for _, pat := range raw.HTML {
+				if re, err := regexp.Compile("(?is)" + pat); err == nil {
+					cr.htmlPatterns = append(cr.htmlPatterns, re)
+				}
+			}
+
+			for _, pat := range raw.Scripts {
+				if re, err := regexp.Compile("(?i)" + pat); err == nil {
+					cr.scriptPatterns = append(cr.scriptPatterns, re)
+				}
+			}
+
+			for metaKey, pat := range raw.Meta {
+				if re, err := regexp.Compile(pat); err == nil {
+					cr.metaPatterns[strings.ToLower(strings.TrimSpace(metaKey))] = re
+				}
+			}
+
+			for _, pat := range raw.JS {
+				if re, err := regexp.Compile(pat); err == nil {
+					cr.jsPatterns = append(cr.jsPatterns, re)
+				}
+			}
+
+			for _, pat := range raw.URL {
+				if re, err := regexp.Compile("(?i)" + pat); err == nil {
+					cr.urlPatterns = append(cr.urlPatterns, re)
+				}
+			}
+
+			for _, iconStr := range raw.Icon {
+				if val, err := strconv.ParseInt(strings.TrimSpace(iconStr), 10, 32); err == nil {
+					cr.iconHashes[int32(val)] = struct{}{}
+				}
+			}
+
+			if raw.Version != "" {
+				if re, err := regexp.Compile(raw.Version); err == nil {
+					cr.versionRegex = re
+				}
+			}
+
+			compiledRules = append(compiledRules, cr)
+			ruleIndexByName[strings.ToLower(cr.name)] = cr
 		}
-		if existing.Version == "" && version != "" {
-			existing.Version = version
-		}
-		matched[key] = existing
+	})
+}
+
+// DetectTechnologies evaluates all v2.0 fingerprint signatures against collected probe evidence.
+func DetectTechnologies(ev TechEvidence) []models.TechMatch {
+	loadCompiledRules()
+	if len(compiledRules) == 0 {
+		return nil
 	}
 
-	// Include CDN already identified via DNS CNAME resolution
-	if detectedCDN != "" {
-		cat := "CDN"
-		if rule, ok := lookupMap[strings.ToLower(detectedCDN)]; ok {
-			cat = rule.category
+	cookieNames := extractCookieNames(ev.Headers)
+	scriptURLs := extractScriptSources(ev.Body)
+	metaTags := extractMetaTags(ev.Body)
+
+	matchedMap := make(map[string]models.TechMatch)
+	excludedSet := make(map[string]struct{})
+
+	for i := range compiledRules {
+		rule := &compiledRules[i]
+		signals := 0
+		detectedVersion := ""
+
+		// 1. HTTP Response Headers
+		for hdrKey, re := range rule.headers {
+			vals := getHeaderValuesCaseInsensitive(ev.Headers, hdrKey)
+			for _, v := range vals {
+				if sub := re.FindStringSubmatch(v); sub != nil {
+					signals++
+					if detectedVersion == "" {
+						detectedVersion = extractCapturedVersion(sub, v, rule.versionRegex)
+					}
+					break
+				}
+			}
 		}
-		recordMatch(detectedCDN, cat, "", 100)
+
+		// 2. Response Cookies (Set-Cookie names)
+		if len(rule.cookies) > 0 && len(cookieNames) > 0 {
+			for _, expectedCookie := range rule.cookies {
+				expLower := strings.ToLower(expectedCookie)
+				for actualCookie := range cookieNames {
+					if actualCookie == expLower || strings.HasPrefix(actualCookie, expLower) {
+						signals++
+						break
+					}
+				}
+			}
+		}
+
+		// 3. TLS Certificate Issuer
+		if rule.certIssuer != nil && ev.CertIssuer != "" {
+			if rule.certIssuer.MatchString(ev.CertIssuer) {
+				signals++
+			}
+		}
+
+		// 4. DNS CNAME Records
+		if len(rule.cnamePatterns) > 0 && len(ev.CNAMEs) > 0 {
+			for _, re := range rule.cnamePatterns {
+				matchedCNAME := false
+				for _, cname := range ev.CNAMEs {
+					if re.MatchString(cname) {
+						signals++
+						matchedCNAME = true
+						break
+					}
+				}
+				if matchedCNAME {
+					break
+				}
+			}
+		}
+
+		// 5. HTML Body Patterns
+		if len(rule.htmlPatterns) > 0 && ev.Body != "" {
+			for _, re := range rule.htmlPatterns {
+				if sub := re.FindStringSubmatch(ev.Body); sub != nil {
+					signals++
+					if detectedVersion == "" {
+						detectedVersion = extractCapturedVersion(sub, sub[0], rule.versionRegex)
+					}
+					break
+				}
+			}
+		}
+
+		// 6. External Script Sources (<script src="...">)
+		if len(rule.scriptPatterns) > 0 && len(scriptURLs) > 0 {
+			for _, re := range rule.scriptPatterns {
+				matchedScript := false
+				for _, src := range scriptURLs {
+					if sub := re.FindStringSubmatch(src); sub != nil {
+						signals++
+						if detectedVersion == "" {
+							detectedVersion = extractCapturedVersion(sub, src, rule.versionRegex)
+						}
+						matchedScript = true
+						break
+					}
+				}
+				if matchedScript {
+					break
+				}
+			}
+		}
+
+		// 7. HTML <meta> Tags
+		if len(rule.metaPatterns) > 0 && len(metaTags) > 0 {
+			for metaKey, re := range rule.metaPatterns {
+				if content, ok := metaTags[metaKey]; ok {
+					if sub := re.FindStringSubmatch(content); sub != nil {
+						signals++
+						if detectedVersion == "" {
+							detectedVersion = extractCapturedVersion(sub, content, rule.versionRegex)
+						}
+					}
+				}
+			}
+		}
+
+		// 8. Inline / Global JavaScript Signatures
+		if len(rule.jsPatterns) > 0 && ev.Body != "" {
+			for _, re := range rule.jsPatterns {
+				if re.MatchString(ev.Body) {
+					signals++
+					break
+				}
+			}
+		}
+
+		// 9. Target / Redirected URL Patterns
+		if len(rule.urlPatterns) > 0 && ev.URL != "" {
+			for _, re := range rule.urlPatterns {
+				if re.MatchString(ev.URL) {
+					signals++
+					break
+				}
+			}
+		}
+
+		// 10. Favicon MMH3 Hash
+		if len(rule.iconHashes) > 0 && ev.FaviconMMH3 != nil {
+			if _, ok := rule.iconHashes[*ev.FaviconMMH3]; ok {
+				signals++
+			}
+		}
+
+		if signals > 0 {
+			conf := rule.baseConfidence
+			if signals > 1 {
+				conf = minInt(100, conf+(signals-1)*7)
+			}
+
+			key := strings.ToLower(rule.name)
+			matchedMap[key] = models.TechMatch{
+				Name:       rule.name,
+				Category:   rule.category,
+				Version:    detectedVersion,
+				Confidence: conf,
+			}
+
+			for _, ex := range rule.excludes {
+				excludedSet[strings.ToLower(strings.TrimSpace(ex))] = struct{}{}
+			}
+		}
 	}
 
-	for _, rule := range rules {
-		confidence := 0
-		version := ""
-
-		// 1. Evaluate HTTP Response Headers
-		for _, hRule := range rule.headers {
-			vals, ok := normalizedHeaders[hRule.headerName]
+	// Resolve "implies" chains (e.g., WordPress -> PHP, Next.js -> React + Node.js)
+	changed := true
+	for changed {
+		changed = false
+		for key := range matchedMap {
+			rule, ok := ruleIndexByName[key]
 			if !ok {
 				continue
 			}
-			for _, val := range vals {
-				if submatches := hRule.pattern.FindStringSubmatch(val); submatches != nil {
-					confidence += 50
-					if version == "" && len(submatches) > 1 && submatches[1] != "" {
-						version = strings.TrimSpace(submatches[1])
+			for _, impName := range rule.implies {
+				impKey := strings.ToLower(strings.TrimSpace(impName))
+				if impKey == "" {
+					continue
+				}
+				if _, already := matchedMap[impKey]; !already {
+					if impRule, exists := ruleIndexByName[impKey]; exists {
+						matchedMap[impKey] = models.TechMatch{
+							Name:       impRule.name,
+							Category:   impRule.category,
+							Confidence: impRule.baseConfidence,
+						}
+						changed = true
 					}
-					break
-				}
-			}
-		}
-
-		// 2. Evaluate Set-Cookie names
-		for _, expectedCookie := range rule.cookies {
-			for _, actualCookie := range cookieNames {
-				if actualCookie == expectedCookie || strings.HasPrefix(actualCookie, expectedCookie) {
-					confidence += 50
-					break
-				}
-			}
-		}
-
-		// 3. Evaluate <meta name="generator">
-		if rule.metaRegex != nil && htmlMeta.MetaGenerator != "" {
-			if submatches := rule.metaRegex.FindStringSubmatch(htmlMeta.MetaGenerator); submatches != nil {
-				confidence += 75
-				if version == "" && len(submatches) > 1 && submatches[1] != "" {
-					version = strings.TrimSpace(submatches[1])
-				}
-			}
-		}
-
-		// 4. Evaluate <script src="..."> URLs
-		for _, sRegex := range rule.scriptRegexes {
-			for _, src := range htmlMeta.ScriptSources {
-				if submatches := sRegex.FindStringSubmatch(src); submatches != nil {
-					confidence += 50
-					if version == "" && len(submatches) > 1 && submatches[1] != "" {
-						version = strings.TrimSpace(submatches[1])
-					}
-					break
-				}
-			}
-		}
-
-		// 5. Evaluate HTML Body patterns
-		if bodyText != "" {
-			for _, bRegex := range rule.htmlPatterns {
-				if submatches := bRegex.FindStringSubmatch(bodyText); submatches != nil {
-					confidence += 50
-					if version == "" && len(submatches) > 1 && submatches[1] != "" {
-						version = strings.TrimSpace(submatches[1])
-					}
-				}
-			}
-		}
-
-		if confidence > 0 {
-			if confidence > 100 {
-				confidence = 100
-			}
-			recordMatch(rule.name, rule.category, version, confidence)
-
-			// Propagate implied stack dependencies (e.g., WordPress -> PHP, Next.js -> React)
-			for _, impliedName := range rule.implies {
-				impliedRule, ok := lookupMap[strings.ToLower(impliedName)]
-				if ok {
-					recordMatch(impliedRule.name, impliedRule.category, "", 80)
-				} else {
-					recordMatch(impliedName, "Technology", "", 80)
 				}
 			}
 		}
 	}
 
-	results := make([]models.TechMatch, 0, len(matched))
-	for _, item := range matched {
-		results = append(results, item)
+	// Apply "excludes" overrides (e.g., ASP.NET Core excludes legacy ASP.NET)
+	for exKey := range excludedSet {
+		delete(matchedMap, exKey)
 	}
 
-	// Deterministic sort: highest confidence first, then alphabetical
-	sort.Slice(results, func(i, j int) bool {
-		if results[i].Confidence != results[j].Confidence {
-			return results[i].Confidence > results[j].Confidence
-		}
-		return results[i].Name < results[j].Name
-	})
-
+	results := make([]models.TechMatch, 0, len(matchedMap))
+	for _, match := range matchedMap {
+		results = append(results, match)
+	}
 	return results
 }
 
-func extractCookieNames(setCookieHeaders []string) []string {
-	if len(setCookieHeaders) == 0 {
+func extractCapturedVersion(submatches []string, source string, versionRegex *regexp.Regexp) string {
+	for i := 1; i < len(submatches); i++ {
+		if v := strings.TrimSpace(submatches[i]); v != "" {
+			return v
+		}
+	}
+	if versionRegex != nil {
+		if vSub := versionRegex.FindStringSubmatch(source); len(vSub) > 1 {
+			return strings.TrimSpace(vSub[1])
+		}
+	}
+	return ""
+}
+
+func getHeaderValuesCaseInsensitive(headers http.Header, lowerKey string) []string {
+	if headers == nil {
 		return nil
 	}
-	names := make([]string, 0, len(setCookieHeaders))
-	for _, headerVal := range setCookieHeaders {
-		parts := strings.SplitN(headerVal, ";", 2)
-		if len(parts) == 0 {
-			continue
+	var out []string
+	for k, vals := range headers {
+		if strings.ToLower(k) == lowerKey {
+			out = append(out, vals...)
 		}
+	}
+	return out
+}
+
+func extractCookieNames(headers http.Header) map[string]struct{} {
+	names := make(map[string]struct{})
+	if headers == nil {
+		return names
+	}
+	for _, rawCookie := range getHeaderValuesCaseInsensitive(headers, "set-cookie") {
+		parts := strings.SplitN(rawCookie, ";", 2)
 		kv := strings.SplitN(parts[0], "=", 2)
-		name := strings.ToLower(strings.TrimSpace(kv[0]))
-		if name != "" {
-			names = append(names, name)
+		if name := strings.ToLower(strings.TrimSpace(kv[0])); name != "" {
+			names[name] = struct{}{}
 		}
 	}
 	return names
+}
+
+func extractScriptSources(body string) []string {
+	if body == "" {
+		return nil
+	}
+	matches := scriptSrcRegex.FindAllStringSubmatch(body, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+	sources := make([]string, 0, len(matches))
+	for _, m := range matches {
+		if len(m) > 1 && m[1] != "" {
+			sources = append(sources, m[1])
+		}
+	}
+	return sources
+}
+
+func extractMetaTags(body string) map[string]string {
+	tags := make(map[string]string)
+	if body == "" {
+		return tags
+	}
+	allTags := metaTagRegex.FindAllString(body, -1)
+	for _, tag := range allTags {
+		nameMatch := metaNameRegex.FindStringSubmatch(tag)
+		contMatch := metaContRegex.FindStringSubmatch(tag)
+		if len(nameMatch) > 1 && len(contMatch) > 1 {
+			key := strings.ToLower(strings.TrimSpace(nameMatch[1]))
+			if key != "" {
+				tags[key] = strings.TrimSpace(contMatch[1])
+			}
+		}
+	}
+	return tags
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
 }
