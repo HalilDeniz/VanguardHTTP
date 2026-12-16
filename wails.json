@@ -7,7 +7,7 @@
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
   "wailsjsdir": "./frontend",
-  "version": "1.0.0.0",
+  "version": "1.1.0.0",
   "author": {
     "name": "Halil İbrahim Deniz",
     "email": "halildeniz313@gmail.com",
