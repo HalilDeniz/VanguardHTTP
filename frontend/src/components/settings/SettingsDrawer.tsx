@@ -103,9 +103,9 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   };
 
   const handleAddHeaderRow = () => {
-    syncHeaderRowsToConfig([
-      ...headerRows,
-      { id: `hdr-${Date.now()}`, key: '', value: '' },
+    setHeaderRows((prev) => [
+      ...prev,
+      { id: `hdr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, key: '', value: '' },
     ]);
   };
 
